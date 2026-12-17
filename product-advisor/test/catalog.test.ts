@@ -107,6 +107,22 @@ test("English requirements drive catalog filtering without changing prior requir
     "laptop",
   );
 });
+test("RAM is read in either word order, and long runs of spaces stay fast", () => {
+  const laptop = { category: "laptop" as const, filters: {} };
+  const ram = (text: string) =>
+    confirmedRequirements(text, laptop).filters.minRamGB;
+  assert.equal(ram("I want 16GB of memory"), 16);
+  assert.equal(ram("needs 24 gb  RAM."), 24);
+  assert.equal(ram("RAM: 32 GB please"), 32);
+  assert.equal(ram("Memory at least 8GB"), 8);
+  assert.equal(ram("memory minimum 64 GB, 1 TB disk"), 64);
+  assert.equal(ram("16 GB RAMs"), undefined);
+  assert.equal(ram("16GB storage, 8 GB RAM"), 8);
+  assert.equal(ram("RAM 16 GBs"), undefined);
+  const started = performance.now();
+  assert.equal(ram("memory" + " ".repeat(100_000) + "x"), undefined);
+  assert.ok(performance.now() - started < 1000);
+});
 test("official MCP transport, prefix-sized preview and immutable public receipt agree", async () => {
   const f = await fixture();
   const client = new Client({ name: "integration-test", version: "1" });
